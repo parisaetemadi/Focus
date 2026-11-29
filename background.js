@@ -13,7 +13,10 @@ const FOCUS_ALARM = 'focus-end';
 
 const TICK_MINUTES = 0.5; // Chrome won't repeat an alarm faster than 30s
 const MAX_STEP = 120000;  // a longer gap than this was sleep, not screen time
-const IDLE_AFTER = 60;    // seconds without input before time stops counting
+// Chrome's idle only knows about keyboard and mouse, so a video you are
+// watching looks like an empty room. 60s stopped the clock mid-reel; 5
+// minutes, and never while the tab is making sound, is the compromise.
+const IDLE_AFTER = 300;   // seconds without input before time stops counting
 
 // Minutes a day, per site. Spend them and the site is gone until midnight.
 const DEFAULT_LIMITS = {
@@ -237,7 +240,9 @@ async function activeSite(limits) {
   if (!window?.focused) return null;
   const [tab] = await chrome.tabs.query({ active: true, windowId: window.id });
   if (!tab?.url) return null;
-  if ((await chrome.idle.queryState(IDLE_AFTER)) !== 'active') return null;
+  const idleState = await chrome.idle.queryState(IDLE_AFTER);
+  if (idleState === 'locked') return null;
+  if (idleState !== 'active' && !tab.audible) return null;
   const hit = matchBlocked(tab.url, domains.map((domain) => ({ domain, why: 'limit' })));
   return hit ? canonical(hit.domain) : null;
 }
