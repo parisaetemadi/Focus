@@ -2,6 +2,7 @@
 // site in the catalog, independent of focus sessions and daily limits.
 
 const STYLE_ID = 'just-focus-declutter';
+const site = siteKey(location.hostname);
 const siteRules = rulesForHost(location.hostname);
 
 function buildCss(enabled) {
@@ -37,7 +38,7 @@ function escapeShorts() {
 
 if (siteRules.length) {
   chrome.storage.local.get('declutter').then(({ declutter }) => {
-    const enabled = readDeclutterSettings(declutter);
+    const enabled = readDeclutterFor(declutter, site);
     apply(enabled);
     if (enabled.reels && location.hostname.endsWith('youtube.com')) {
       escapeShorts();
@@ -48,6 +49,6 @@ if (siteRules.length) {
 
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local' || !changes.declutter) return;
-    apply(readDeclutterSettings(changes.declutter.newValue));
+    apply(readDeclutterFor(changes.declutter.newValue, site));
   });
 }

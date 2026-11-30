@@ -68,9 +68,13 @@ makes the easy path the one you chose, not a wall.
 
 ## Hide feeds
 
-The top of **More**, always on, independent of the limits. Four ticks, by
-the kind of thing rather than by the site — each covers every site that has
-one, and the sites that don't simply ignore it:
+The top of **More**, always on, independent of the limits. The ticks are for
+**the site in the open tab**, and only the groups that site has — feeds off on
+YouTube and left alone at X is the normal thing to want, and one tick across
+every site could not say it. Open the popup somewhere else and you are
+choosing for that site instead.
+
+The groups, by the kind of thing rather than by the site:
 
 | Tick | Hides |
 | --- | --- |
@@ -79,8 +83,13 @@ one, and the sites that don't simply ignore it:
 | Suggestions, trends and who to follow | YouTube's sidebar and end cards, Reddit's sidebar and trending, X's trends column, LinkedIn's asides |
 | Comments | YouTube and Reddit comment threads |
 
-Shorts/Reels is on by default; the rest start off. With it on, a `/shorts/`
-link also redirects to the normal player — same video, no reel.
+Shorts/Reels is on by default; the rest start off. A site keeps whatever it
+was last set to, and a site never touched follows those defaults. With
+Shorts/Reels on, a `/shorts/` link also redirects to the normal player — same
+video, no reel.
+
+A tick is written straight to storage, which the content script is already
+listening to, so open tabs change as the box is ticked — nothing is reloaded.
 
 Hiding is a stylesheet injected at `document_start`, so nothing flashes before
 it disappears. The catalog lives in `rules.js`; add a site to a group there and

@@ -31,4 +31,13 @@ Standing instructions from the owner. Read this first; don't re-confirm them in 
 - Chrome MV3, plain JS, no build step, nothing leaves the browser.
 - After changing `background.js` or `manifest.json`, reload at `chrome://extensions` — the popup won't pick them up on its own.
 - The hide catalog is `rules.js`: add a site to a group there and both the content script and the popup pick it up.
+- **Hide settings are per site**, stored as `{ defaults, sites: { 'youtube.com': {...} } }`.
+  Feeds off on YouTube and on at X is the normal case. An install that predates
+  this stored one flat object; it is read as `defaults`, so an old install keeps
+  hiding exactly what it hid until a site is changed on its own. Don't break that.
+- `node rules.test.mjs` before pushing. `node declutter.browser.test.mjs` too when
+  the content script or the storage shape changes — it loads the real extension and
+  checks a setting reaches an open tab. It needs playwright and skips without it,
+  and it must run headed or with `--headless=new`: old headless loads no extension
+  and every check passes vacuously.
 - A loosened limit waits for midnight; a tightened one applies at once. Don't add an override button.

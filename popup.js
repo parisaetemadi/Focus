@@ -206,15 +206,39 @@ refresh();
 setInterval(refresh, 1000);
 
 // --- Hide feeds ------------------------------------------------------------
-// One tick per kind of thing, covering every site that has one. Each is
-// written straight to storage, so a choice made once is the choice every time
-// any of those sites opens, until it is changed here.
+// Per site, not across all of them. Feeds off on YouTube and on at X is a
+// normal thing to want, and one global tick could not say it. The ticks here
+// are for the site in the open tab, and only the groups that site has — a
+// comments tick on a site with no comments was never doing anything.
+//
+// Written straight to storage, which the content script is already listening
+// to, so the page changes as the box is ticked. Nothing is reloaded.
 
 const togglesBox = document.getElementById('toggles');
+const togglesHint = document.getElementById('toggles-hint');
 
-function renderToggles(enabled) {
+async function currentSite() {
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!tab?.url) return null;
+    return siteKey(new URL(tab.url).hostname);
+  } catch {
+    return null;
+  }
+}
+
+function renderToggles(site, enabled) {
   togglesBox.replaceChildren();
-  for (const rule of HIDE_RULES) {
+
+  if (!site) {
+    togglesHint.textContent = 'Open one of the sites to choose what to hide on it.';
+    return;
+  }
+
+  const rules = rulesForHost(site);
+  togglesHint.textContent = `Hide on ${site}`;
+
+  for (const rule of rules) {
     const row = document.createElement('label');
     row.className = 'toggle';
     const box = document.createElement('input');
@@ -226,17 +250,21 @@ function renderToggles(enabled) {
   }
 }
 
-async function readDeclutter() {
+async function paintToggles() {
+  const site = await currentSite();
   const { declutter } = await chrome.storage.local.get('declutter');
-  return readDeclutterSettings(declutter);
+  renderToggles(site, site ? readDeclutterFor(declutter, site) : {});
 }
 
 togglesBox.addEventListener('change', async (event) => {
   const box = event.target.closest('input[type="checkbox"]');
   if (!box) return;
+  const site = await currentSite();
+  if (!site) return;
+  const { declutter } = await chrome.storage.local.get('declutter');
   await chrome.storage.local.set({
-    declutter: { ...(await readDeclutter()), [box.dataset.id]: box.checked }
+    declutter: withSiteChoice(declutter, site, box.dataset.id, box.checked)
   });
 });
 
-readDeclutter().then(renderToggles);
+paintToggles();

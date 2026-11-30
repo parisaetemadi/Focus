@@ -104,6 +104,43 @@ const LEGACY_IDS = {
   'yt-comments': 'comments'
 };
 
+// Settings are per site. One stored object holds the defaults a site starts
+// from and whatever each site has been changed to since:
+//
+//   { defaults: { feeds: true, ... }, sites: { 'youtube.com': { feeds: false } } }
+//
+// An older install stored the flat shape — { feeds: true, ... } — applied to
+// every site at once. That object is read as the defaults, so every site
+// carries on exactly as it was until it is changed on its own.
+function declutterDefaults(stored) {
+  if (stored && typeof stored === 'object' && ('sites' in stored || 'defaults' in stored)) {
+    return readDeclutterSettings(stored.defaults);
+  }
+  return readDeclutterSettings(stored);
+}
+
+// What to hide on one site: the defaults, with that site's own answers on top.
+// Only the groups a site has are meaningful, but the rest are harmless — a
+// selector for a site you are not on matches nothing.
+function readDeclutterFor(stored, site) {
+  const base = declutterDefaults(stored);
+  const own = (stored && stored.sites && stored.sites[site]) || {};
+  for (const [id, on] of Object.entries(own)) {
+    if (id in base) base[id] = Boolean(on);
+  }
+  return base;
+}
+
+// The stored object with one group changed on one site, ready to write back.
+function withSiteChoice(stored, site, id, on) {
+  const next = {
+    defaults: declutterDefaults(stored),
+    sites: { ...((stored && stored.sites) || {}) }
+  };
+  next.sites[site] = { ...(next.sites[site] || {}), [id]: Boolean(on) };
+  return next;
+}
+
 function readDeclutterSettings(stored) {
   const enabled = defaultDeclutter();
   const legacy = {};
