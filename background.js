@@ -226,6 +226,22 @@ async function syncAlarms(focus) {
 
 // --- Counting the minutes --------------------------------------------------
 
+// Runs in the tracked page. `document.hasFocus()` is the only honest answer
+// to "is this window in front": chrome.windows can still call its last window
+// focused while another app is frontmost. The listeners make the page tell us
+// the moment focus leaves, so the clock stops then and not at the next tick.
+function focusBeacon() {
+  if (!window.__focusTimeBeacon) {
+    window.__focusTimeBeacon = true;
+    const nudge = () => {
+      try { chrome.runtime.sendMessage({ type: 'blurred' }); } catch {}
+    };
+    addEventListener('blur', nudge);
+    document.addEventListener('visibilitychange', nudge);
+  }
+  return document.hasFocus();
+}
+
 // The limited site the user is actually looking at: front tab, focused window,
 // someone at the keyboard. Anything else and the clock stops.
 async function activeSite(limits) {
@@ -240,6 +256,16 @@ async function activeSite(limits) {
   if (!window?.focused) return null;
   const [tab] = await chrome.tabs.query({ active: true, windowId: window.id });
   if (!tab?.url) return null;
+  // A page we cannot inject into is not a tracked site anyway, so a failure
+  // here leaves the window's own flag as the only evidence.
+  try {
+    const [out] = await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: focusBeacon
+    });
+    if (out?.result === false) return null;
+  } catch {}
+
   const idleState = await chrome.idle.queryState(IDLE_AFTER);
   if (idleState === 'locked') return null;
   if (idleState !== 'active' && !tab.audible) return null;
@@ -345,6 +371,11 @@ chrome.runtime.onMessage.addListener((msg, _sender, respond) => {
     if (msg.type === 'getState') {
       await tick(); // so the numbers in the popup are the numbers right now
       respond(await state());
+      return;
+    }
+    if (msg.type === 'blurred') {
+      await tick();
+      respond({ ok: true });
       return;
     }
     if (msg.type === 'setFocus') {
