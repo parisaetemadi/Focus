@@ -41,3 +41,18 @@ Standing instructions from the owner. Read this first; don't re-confirm them in 
   and it must run headed or with `--headless=new`: old headless loads no extension
   and every check passes vacuously.
 - A loosened limit waits for midnight; a tightened one applies at once. Don't add an override button.
+
+## Answering style
+
+- **Every answer ends with two things: a 2-3 sentence summary, then a graph.** Both, every
+  time, even for a one-line change.
+- The summary is 2-3 sentences and nothing more: what changed, and what it means.
+- The graph is a small text chart of whatever moved. ASCII bars by default; a mermaid
+  diagram when the shape matters more than the numbers. A table is not a graph - draw bars.
+- Nothing numeric moved? Chart what the work touched: files changed, steps run, items
+  found, tests passing.
+
+```
+recall   before  ███████▌            0.75
+         after   █████████▍          0.93
+```
