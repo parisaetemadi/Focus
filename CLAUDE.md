@@ -42,6 +42,20 @@ Standing instructions from the owner. Read this first; don't re-confirm them in 
   and every check passes vacuously.
 - A loosened limit waits for midnight; a tightened one applies at once. Don't add an override button.
 
+## Tool output discipline
+- Pipe noisy commands: `cmd 2>&1 | tail -5`. Never let a stack trace print twice.
+- A command that fails the same way twice: stop and change approach, don't retry a third time.
+- Don't `cat` a data file to inspect it — query one field (`python3 -c`, `jq -r`).
+- One scratch script, re-run with an argument. Never `try2.js` … `try8.js`.
+
+## Testing the extension cheaply
+- `node rules.test.mjs 2>&1 | tail -5` is the default check — pure data, no browser.
+- `declutter.browser.test.mjs` launches a real browser: run it once, after the content script
+  or the storage shape changes, and read the tail. Never re-run it to confirm an unrelated fix.
+- Nothing here can reload `chrome://extensions` or see the popup. Assert the behaviour in the
+  test; don't try to screenshot the UI, and say what only a real Chrome can confirm.
+- Inspect the hide catalog with a one-line query over `rules.js`, not by dumping it.
+
 ## Answering style
 
 - **Max 2-3 sentences. Direct, on point, no fluff.** No preamble, no recap, no restating
